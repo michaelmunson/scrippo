@@ -1,0 +1,12 @@
+[submodule "scriptopotamus"]
+	path = scriptopotamus
+	url = https://github.com/michaelmunson/scriptopotamus.git
+	branch = main
+[submodule "bloat"]
+	path = bloat
+	url = https://github.com/michaelmunson/bloat.git
+	branch = main
+[submodule "bloat-registry"]
+	path = bloat-registry
+	url = https://github.com/michaelmunson/bloat-registry.git
+	branch = main
