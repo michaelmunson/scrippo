@@ -50,6 +50,7 @@ The default package registry searched by `bloat install <name>` for bare package
 - `shellm` — turn natural-language requests into shell commands queued on the command line
 - `push` — interactively stage, commit (optionally with AI-generated commit messages), and push Git changes
 - `copy` — copy arguments to the macOS clipboard
+- `tropolab` — TropoLab forecasts, outlooks, and weather alerts
 
 ## Cloning with submodules
 
