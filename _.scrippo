@@ -1,0 +1,135 @@
+#! /usr/bin/env scrippo
+@import scrippo/*
+
+repo_root()
+  local root
+  root="$(git rev-parse --show-toplevel 2>/dev/null)" || throw 1 "Not inside a git repository"
+  -> "$root"
+
+submodule_paths(root<str>)
+  if [[ ! -f "$root/.gitmodules" ]]
+    return 0
+  git -C "$root" config --file .gitmodules --get-regexp '^submodule\..*\.path$' | awk '{print $2}'
+
+ensure_main(dir<str> label<str>)
+  local branch
+  branch="$(git -C "$dir" rev-parse --abbrev-ref HEAD)" || throw 1 "Could not read branch for $label"
+  if [[ $branch != "main" ]]
+    throw 1 "$label is on branch '$branch' (expected 'main')"
+
+only_submodules_changed(root<str>)
+  local -a subs=()
+  local -a lines=()
+  mapfile -t subs < <(submodule_paths "$root")
+  if (( ${#subs[@]} == 0 ))
+    return 1
+  mapfile -t lines < <(git -C "$root" status --porcelain --ignore-submodules=dirty)
+  local line status path sub matched
+  for line in "${lines[@]}"
+    [[ -z $line ]] && continue
+    status=${line:0:2}
+    path=${line:3}
+    if [[ $status == "??" ]]
+      return 1
+    matched=false
+    for sub in "${subs[@]}"
+      if [[ $path == "$sub" ]]
+        matched=true
+        break
+    if ! $matched
+      return 1
+  return 0
+
+maybe_commit(
+  dir<str>
+  label<str>
+  [--message<str>]
+  [--yes]
+)
+  local status
+  status="$(git -C "$dir" status --porcelain --ignore-submodules=dirty)"
+  if [[ -z $status ]]
+    return 0
+  prt -s yellow "Uncommitted changes in $label:"
+  git -C "$dir" status -sb
+  local confirm=false
+  if $yes
+    confirm=true
+  else
+    input --confirm "Stage and commit changes in $label?" -v confirm
+  if ! $confirm
+    prt -s yellow "Skipping uncommitted changes in $label"
+    return 0
+  local msg="$message"
+  if [[ -z $msg ]]
+    if $yes
+      throw 1 "Pass -m/--message when using --yes with uncommitted changes in $label"
+    input "Commit message for $label:" -v msg
+  if [[ -z $msg ]]
+    throw 1 "Commit aborted for $label (empty message)"
+  git -C "$dir" add -A || throw 1 "Failed to stage changes in $label"
+  git -C "$dir" commit -m "$msg" || throw 1 "Failed to commit changes in $label"
+
+#? Pull latest main for the main repo and all submodules
+.master-pull()
+  local root
+  root="$(repo_root)" || return 1
+
+  prt -s cyan "==> main repo"
+  git -C "$root" checkout main || throw 1 "Failed to checkout main in main repo"
+  git -C "$root" pull --ff-only origin main || throw 1 "Failed to pull main repo"
+
+  git -C "$root" submodule sync --recursive || throw 1 "Failed to sync submodules"
+  git -C "$root" submodule update --init --recursive || throw 1 "Failed to initialize submodules"
+
+  local -a subs=()
+  mapfile -t subs < <(submodule_paths "$root")
+  local sub
+  for sub in "${subs[@]}"
+    [[ -z $sub ]] && continue
+    prt -s cyan "==> $sub"
+    git -C "$root/$sub" checkout main || throw 1 "Failed to checkout main in $sub"
+    git -C "$root/$sub" pull --ff-only origin main || throw 1 "Failed to pull $sub"
+
+  prt -s green "All repositories updated to latest main."
+
+#? Push all submodules and the main repo to main
+.master-push(
+  [-m / --message<str>]  #? Commit message for uncommitted changes
+  [-y / --yes]           #? Stage and commit changes without prompting
+)
+  local root
+  root="$(repo_root)" || return 1
+
+  local -a commit_opts=()
+  if [[ -n $message ]]
+    commit_opts+=(--message "$message")
+  if $yes
+    commit_opts+=(--yes)
+
+  local -a subs=()
+  mapfile -t subs < <(submodule_paths "$root")
+  local sub
+  for sub in "${subs[@]}"
+    [[ -z $sub ]] && continue
+    if [[ ! -e "$root/$sub/.git" ]]
+      throw 1 "Submodule '$sub' is not initialized; run master-pull first"
+    prt -s cyan "==> $sub"
+    ensure_main "$root/$sub" "$sub" || return 1
+    maybe_commit "$root/$sub" "$sub" "${commit_opts[@]}" || return 1
+    git -C "$root/$sub" push origin main || throw 1 "Failed to push $sub"
+
+  prt -s cyan "==> main repo"
+  ensure_main "$root" "main repo" || return 1
+  local main_status
+  main_status="$(git -C "$root" status --porcelain --ignore-submodules=dirty)"
+  if [[ -n $main_status ]]
+    if only_submodules_changed "$root"
+      local sub_msg="${message:-Update submodules}"
+      git -C "$root" add "${subs[@]}" || throw 1 "Failed to stage submodule updates"
+      git -C "$root" commit -m "$sub_msg" || throw 1 "Failed to commit submodule updates"
+    else
+      maybe_commit "$root" "main repo" "${commit_opts[@]}" || return 1
+  git -C "$root" push origin main || throw 1 "Failed to push main repo"
+
+  prt -s green "All submodules and main repo pushed to main."
