@@ -17,6 +17,8 @@ Options:
   --no-nvim       Skip the Neovim extension without prompting
   --vscode        Install the VS Code extension without prompting
   --no-vscode     Skip the VS Code extension without prompting
+  --bat           Install bat syntax highlighting without prompting
+  --no-bat        Skip bat syntax highlighting without prompting
   --all           Install all optional components without prompting
   --no-optional   Skip all optional components without prompting
   -h, --help      Show this help text
@@ -25,15 +27,18 @@ Environment variables:
   INSTALL_DIR     Destination directory for binaries (default: ~/.local/bin)
   SKILL_DIRS      Space-separated directories to link skills into
   NVIM_PACK_DIR   Neovim package directory for scrippo.nvim
+  BAT_SYNTAX_DIR  bat syntaxes directory for Scriptopotamus.sublime-syntax
   INSTALL_SKILLS  Set to 1 or 0 to install/skip skills without prompting
   INSTALL_NVIM    Set to 1 or 0 to install/skip the Neovim extension
   INSTALL_VSCODE  Set to 1 or 0 to install/skip the VS Code extension
+  INSTALL_BAT     Set to 1 or 0 to install/skip bat syntax highlighting
 EOF
   }
 
   install_skills_opt=${INSTALL_SKILLS:-}
   install_nvim_opt=${INSTALL_NVIM:-}
   install_vscode_opt=${INSTALL_VSCODE:-}
+  install_bat_opt=${INSTALL_BAT:-}
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -43,15 +48,19 @@ EOF
       --no-nvim) install_nvim_opt=0 ;;
       --vscode) install_vscode_opt=1 ;;
       --no-vscode) install_vscode_opt=0 ;;
+      --bat) install_bat_opt=1 ;;
+      --no-bat) install_bat_opt=0 ;;
       --all)
         install_skills_opt=1
         install_nvim_opt=1
         install_vscode_opt=1
+        install_bat_opt=1
         ;;
       --no-optional)
         install_skills_opt=0
         install_nvim_opt=0
         install_vscode_opt=0
+        install_bat_opt=0
         ;;
       -h|--help)
         usage
@@ -148,7 +157,7 @@ EOF
           return $?
         fi
         if [[ $warned_no_tty -eq 0 ]]; then
-          printf 'Non-interactive shell detected; skipping optional prompts. Re-run with --skills, --nvim, --vscode, or --all to install them.\n'
+          printf 'Non-interactive shell detected; skipping optional prompts. Re-run with --skills, --nvim, --vscode, --bat, or --all to install them.\n'
           warned_no_tty=1
         fi
         return 1
@@ -256,6 +265,27 @@ EOF
     fi
   }
 
+  install_bat() {
+    local source_dir=$1
+    local bat_bin=""
+    if command -v bat >/dev/null 2>&1; then
+      bat_bin=bat
+    elif command -v batcat >/dev/null 2>&1; then
+      bat_bin=batcat
+    else
+      printf 'Skipping bat syntax highlighting: bat is not installed.\n' >&2
+      return 1
+    fi
+
+    local syntax_dir="${BAT_SYNTAX_DIR:-"$("$bat_bin" --config-dir)/syntaxes"}"
+    local syntax_dest="$syntax_dir/Scriptopotamus.sublime-syntax"
+
+    mkdir -p -- "$syntax_dir"
+    cp -- "$source_dir/dev/bat/syntaxes/Scriptopotamus.sublime-syntax" "$syntax_dest"
+    "$bat_bin" cache --build </dev/null
+    printf 'Installed bat syntax highlighting in %s\n' "$syntax_dest"
+  }
+
   printf '\n'
   if should_install "$install_skills_opt" "Install Scriptopotamus skills (Claude, Codex, Cursor, Agents)?"; then
     install_skills "$work_dir/scriptopotamus" || true
@@ -267,6 +297,10 @@ EOF
 
   if should_install "$install_vscode_opt" "Install the VS Code extension?"; then
     install_vscode "$work_dir/scriptopotamus" || true
+  fi
+
+  if should_install "$install_bat_opt" "Install bat syntax highlighting?"; then
+    install_bat "$work_dir/scriptopotamus" || true
   fi
 )
 

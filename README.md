@@ -15,12 +15,13 @@ After installing `scrippo` and `bloat`, the installer prompts whether you also w
 - **Skills** — AI agent skills for writing Scriptopotamus (`~/.claude/skills`, `~/.codex/skills`, `~/.cursor/skills`, and `~/.agents/skills`)
 - **Neovim extension** — syntax highlighting, indentation, and context-aware completion (`~/.local/share/nvim/site/pack/scriptopotamus/start/scrippo.nvim`)
 - **VS Code extension** — syntax highlighting, completion, linting, and compiler diagnostics (packaged via `npm`/`npx` and installed for detected `code`, `cursor`, `code-insiders`, or `codium` CLIs)
+- **bat syntax highlighting** — Sublime syntax definition installed into `$(bat --config-dir)/syntaxes` and compiled into `bat`'s cache
 
 For non-interactive installs, pass flags to `bash`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/michaelmunson/scrippo/main/install.sh | bash -s -- --all
-# or pick individually: --skills, --nvim, --vscode, --no-optional
+# or pick individually: --skills, --nvim, --vscode, --bat, --no-optional
 ```
 
 ## Submodules
@@ -31,7 +32,7 @@ curl -fsSL https://raw.githubusercontent.com/michaelmunson/scrippo/main/install.
 
 The Scriptopotamus (`scrippo`) language and compiler. Scriptopotamus is a language for shell programs that compiles to Bash, adding typed variables, indentation-scoped blocks, functions, imports, macros, and command trees with generated usage text and tab completion.
 
-Also contains editor tooling (`dev/nvim`, `dev/vscode-ext`), AI agent skills (`dev/skills`), standard library modules (`stdlib/`), and the documentation site (`docs/`).
+Also contains editor and terminal tooling (`dev/nvim`, `dev/vscode-ext`, `dev/bat`), AI agent skills (`dev/skills`), standard library modules (`stdlib/`), and the documentation site (`docs/`).
 
 ### [`bloat`](./bloat)
 

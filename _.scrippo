@@ -52,12 +52,12 @@ maybe_commit(
     return 0
   prt -s yellow "Uncommitted changes in $label:"
   git -C "$dir" status -sb
-  local confirm=false
+  local should_commit=false
   if $yes
-    confirm=true
+    should_commit=true
   else
-    input --confirm "Stage and commit changes in $label?" -v confirm
-  if ! $confirm
+    input --confirm "Stage and commit changes in $label?" -v should_commit
+  if ! $should_commit
     prt -s yellow "Skipping uncommitted changes in $label"
     return 0
   local msg="$message"
