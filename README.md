@@ -47,8 +47,8 @@ The package manager for `.scrippo` files. `bloat` manages both project-local (`.
 The default package registry searched by `bloat install <name>` for bare package names. It hosts shared `.scrippo` packages declaring `@info` metadata, including:
 
 - `shell` — editable command input queued for the calling interactive shell
-- `llm` — query LLM providers (`codex`, `claude`, `agy`, `fireworks`) via `--model provider/model`
-- `shellm` — turn natural-language requests into shell commands queued on the command line
+- `llm` — query LLM providers (`codex`, `claude`, `agy`, `fireworks`, `ollama`) via `--model provider/model`
+- `shellm` — turn natural-language requests into shell commands queued on the command line, with a local Ollama model by default
 - `push` — interactively stage, commit (optionally with AI-generated commit messages), and push Git changes
 - `copy` — copy arguments to the macOS clipboard
 - `tropolab` — TropoLab forecasts, outlooks, and weather alerts
